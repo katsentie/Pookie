@@ -1,5 +1,6 @@
 package dev.pookie;
 
+import dev.pookie.command.PookieCommand;
 import dev.pookie.config.PookieConfig;
 import net.fabricmc.api.ClientModInitializer;
 import org.slf4j.Logger;
@@ -19,5 +20,6 @@ public class PookieClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		LOGGER.info("Pookie initializing");
 		PookieConfig.load();
+		PookieCommand.register();
 	}
 }
