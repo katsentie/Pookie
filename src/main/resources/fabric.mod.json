@@ -1,0 +1,31 @@
+{
+	"schemaVersion": 1,
+	"id": "pookie",
+	"version": "${version}",
+	"name": "Pookie",
+	"description": "A client-side friends list for PvP/anarchy. Mark people as pookies and the mod stops you from accidentally hurting them.",
+	"authors": [
+		"minecraftdestroyer2010"
+	],
+	"contact": {},
+	"license": "MIT",
+	"icon": "assets/pookie/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"dev.pookie.PookieClient"
+		]
+	},
+	"mixins": [
+		"pookie.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.19.0",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

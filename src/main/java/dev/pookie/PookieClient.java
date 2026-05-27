@@ -1,0 +1,21 @@
+package dev.pookie;
+
+import net.fabricmc.api.ClientModInitializer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Client entrypoint for Pookie. Everything in this mod runs on the client only.
+ *
+ * <p>Subsystems are wired up here phase by phase: config, commands, the look-at
+ * keybind, glow rendering, attack protection, the GUI and the last-seen cache.
+ */
+public class PookieClient implements ClientModInitializer {
+	public static final String MOD_ID = "pookie";
+	public static final Logger LOGGER = LoggerFactory.getLogger("Pookie");
+
+	@Override
+	public void onInitializeClient() {
+		LOGGER.info("Pookie initializing");
+	}
+}
