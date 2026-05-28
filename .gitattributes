@@ -1,0 +1,5 @@
+# Normalize line endings on commit; keep Windows batch + binaries intact.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jar binary

@@ -56,17 +56,20 @@ public final class GlowRenderer {
 
 		Entity preview = GlowManager.previewEntity();
 		if (preview != null && !preview.isRemoved()) {
-			drawGlow(matrices, lines, preview, cam, delta, GlowManager.previewRgb());
+			// Gentle pulse while holding to confirm.
+			float pulse = 0.55F + 0.45F * (float) Math.sin(System.currentTimeMillis() / 150.0);
+			drawGlow(matrices, lines, preview, cam, delta, GlowManager.previewRgb(), pulse);
 		}
 
 		for (Entity flashed : GlowManager.flashEntities()) {
 			if (flashed != null && !flashed.isRemoved()) {
-				drawGlow(matrices, lines, flashed, cam, delta, GlowManager.flashRgb(flashed));
+				drawGlow(matrices, lines, flashed, cam, delta, GlowManager.flashRgb(flashed), GlowManager.flashAlpha(flashed));
 			}
 		}
 	}
 
-	private static void drawGlow(MatrixStack matrices, VertexConsumer lines, Entity entity, Vec3d cam, float delta, int rgb) {
+	private static void drawGlow(MatrixStack matrices, VertexConsumer lines, Entity entity, Vec3d cam, float delta, int rgb, float alphaScale) {
+		alphaScale = Math.max(0F, Math.min(1F, alphaScale));
 		double rx = MathHelper.lerp((double) delta, entity.lastRenderX, entity.getX());
 		double ry = MathHelper.lerp((double) delta, entity.lastRenderY, entity.getY());
 		double rz = MathHelper.lerp((double) delta, entity.lastRenderZ, entity.getZ());
@@ -74,10 +77,10 @@ public final class GlowRenderer {
 
 		// Bright outline hugging the hitbox.
 		VertexRendering.drawOutline(matrices, lines, VoxelShapes.cuboid(box.expand(0.02)),
-				-cam.x, -cam.y, -cam.z, argb(rgb, 0xE6), 2.5F);
+				-cam.x, -cam.y, -cam.z, argb(rgb, (int) (0xE6 * alphaScale)), 2.5F);
 		// Faint expanded halo.
 		VertexRendering.drawOutline(matrices, lines, VoxelShapes.cuboid(box.expand(0.12)),
-				-cam.x, -cam.y, -cam.z, argb(rgb, 0x4D), 1.5F);
+				-cam.x, -cam.y, -cam.z, argb(rgb, (int) (0x4D * alphaScale)), 1.5F);
 	}
 
 	private static int argb(int rgb, int alpha) {

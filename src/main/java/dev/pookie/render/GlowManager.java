@@ -16,7 +16,11 @@ import java.util.List;
 public final class GlowManager {
 
 	/** One fading commit flash on a specific entity. */
-	private record Flash(Entity entity, int rgb, long endMillis) {
+	private record Flash(Entity entity, int rgb, long startMillis, long endMillis) {
+		float alpha(long now) {
+			float span = endMillis - startMillis;
+			return span <= 0 ? 0f : Math.max(0f, (endMillis - now) / span);
+		}
 	}
 
 	private static Entity previewEntity;
@@ -53,8 +57,9 @@ public final class GlowManager {
 		if (entity == null) {
 			return;
 		}
+		long now = System.currentTimeMillis();
 		long durationMs = Math.max(1, ticks) * 50L;
-		FLASHES.add(new Flash(entity, rgb, System.currentTimeMillis() + durationMs));
+		FLASHES.add(new Flash(entity, rgb, now, now + durationMs));
 	}
 
 	/** Removes expired flashes; called each render frame. */
@@ -85,6 +90,17 @@ public final class GlowManager {
 			}
 		}
 		return 0xFFFFFF;
+	}
+
+	/** Remaining flash strength in [0,1] for a fade-out, or 0 if not flashing. */
+	public static float flashAlpha(Entity entity) {
+		long now = System.currentTimeMillis();
+		for (Flash f : FLASHES) {
+			if (f.entity() == entity) {
+				return f.alpha(now);
+			}
+		}
+		return 0f;
 	}
 
 	public static boolean hasAnything() {
