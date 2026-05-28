@@ -55,11 +55,16 @@ The mod jar lands in `build/libs/pookie-1.0.0.jar`.
   1.21.11, pickaxes and shovels also carry that modifier (just like swords, axes,
   hoes, tridents, maces), so they are blocked too. This is the general rule and
   also covers modded weapons; empty hand and non-weapon items are always allowed.
-- **Glow technique:** a depth-tested colored hitbox outline (+ faint halo) via the
-  `LINES` render layer, isolated in `GlowRenderer`. 1.21.11's renderer submits
-  entities through an `OrderedRenderCommandQueue`, which makes re-rendering a true
-  model silhouette impractical; the box outline reliably respects depth and the
-  technique can be swapped without touching the look-at logic.
+- **Glow technique:** depth-tested **model silhouette** — the entity is
+  re-rendered through a private `OrderedRenderCommandQueueImpl` and dispatched
+  with a custom `OutlineVertexConsumerProvider` that routes all model commands
+  to a depth-tested clone of vanilla's `rendertype_outline` shader on the main
+  framebuffer (`SilhouetteRenderer` + `PookieOutlineVCP` + `GlowPipeline`). The
+  silhouette uses a 1×1 white texture for `Sampler0` (so the alpha-cutout pass
+  always passes), so the visible silhouette is the model's full geometry — a
+  bit chunkier than a per-skin cutout but unambiguously model-shaped. On any
+  failure it falls back to a depth-tested hitbox box outline so the glow
+  degrades gracefully rather than vanishing.
 
 ## Versions
 
