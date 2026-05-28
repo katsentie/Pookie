@@ -5,6 +5,7 @@ import dev.pookie.config.PookieConfig;
 import dev.pookie.keybind.PookieKeybinds;
 import dev.pookie.lookat.LookAtHandler;
 import dev.pookie.render.GlowRenderer;
+import dev.pookie.track.LastSeenTracker;
 import net.fabricmc.api.ClientModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,9 +24,11 @@ public class PookieClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		LOGGER.info("Pookie initializing");
 		PookieConfig.load();
+		LastSeenTracker.pruneOnStartup();
 		PookieCommand.register();
 		PookieKeybinds.register();
 		LookAtHandler.register();
 		GlowRenderer.register();
+		LastSeenTracker.register();
 	}
 }
