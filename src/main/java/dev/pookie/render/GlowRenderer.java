@@ -67,9 +67,10 @@ public final class GlowRenderer {
 
 		Entity preview = GlowManager.previewEntity();
 		if (preview != null && !preview.isRemoved()) {
-			// Gentle pulse while holding to confirm.
+			// Gentle pulse while holding to confirm, scaled by user alpha.
 			float pulse = 0.55F + 0.45F * (float) Math.sin(System.currentTimeMillis() / 150.0);
-			drawOne(context, preview, cam, cameraState, delta, GlowManager.previewRgb(), pulse);
+			drawOne(context, preview, cam, cameraState, delta,
+					GlowManager.previewRgb(), pulse * GlowManager.previewAlpha());
 		}
 
 		for (Entity flashed : GlowManager.flashEntities()) {

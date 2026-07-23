@@ -38,8 +38,10 @@ public class PookieScreen extends Screen {
 	// Shared list (Pookies + Add tabs).
 	private PlayerRowList list;
 
-	// Add tab search + debounced Mojang lookup.
+	// Search field — used by both the Pookies and Add tabs.
 	private TextFieldWidget search;
+
+	// Add tab: debounced Mojang lookup.
 	private long lastEditMillis;
 	private boolean searchPending;
 	private String lastLookup = "";
@@ -109,24 +111,44 @@ public class PookieScreen extends Screen {
 	// ---- Pookies tab -------------------------------------------------------
 
 	private void initPookies() {
-		list = new PlayerRowList(panelLeft(), contentTop(), panelWidth(), contentBottom() - contentTop());
-		list.setEmptyMessage(Text.literal("No pookies yet — add some in the Add tab."));
+		search = new TextFieldWidget(this.textRenderer, panelLeft(), contentTop(), panelWidth(), 20,
+				Text.literal("Search"));
+		search.setMaxLength(16);
+		search.setPlaceholder(Text.literal("Filter your pookies...").formatted(Formatting.DARK_GRAY));
+		search.setChangedListener(text -> refreshPookieRows());
+		addDrawableChild(search);
+
+		list = new PlayerRowList(panelLeft(), contentTop() + 26, panelWidth(),
+				contentBottom() - contentTop() - 26);
+		list.setEmptyMessage(Text.literal("No pookies yet. Add some in the Add tab."));
 		refreshPookieRows();
 		addDrawableChild(list);
 	}
 
 	private void refreshPookieRows() {
+		String q = query().toLowerCase(Locale.ROOT);
 		Set<UUID> online = PookieManager.onlinePookieUuids();
 		List<PlayerRowList.Row> rows = new ArrayList<>();
 		for (Pookie p : PookieManager.all()) {
+			String name = p.lastKnownName() == null ? "" : p.lastKnownName();
+			if (!q.isEmpty() && !name.toLowerCase(Locale.ROOT).contains(q)) {
+				continue;
+			}
 			UUID uuid = p.uuid();
-			rows.add(new PlayerRowList.Row(uuid, p.lastKnownName(), online.contains(uuid), true,
+			rows.add(new PlayerRowList.Row(uuid, name, online.contains(uuid), true,
 					"Remove", 0xFF5555, () -> {
 				PookieManager.remove(uuid);
 				refreshPookieRows();
 			}));
 		}
-		list.setRows(rows);
+		if (list != null) {
+			list.setRows(rows);
+			if (rows.isEmpty() && !q.isEmpty()) {
+				list.setEmptyMessage(Text.literal("No pookies match \"" + query() + "\"."));
+			} else {
+				list.setEmptyMessage(Text.literal("No pookies yet. Add some in the Add tab."));
+			}
+		}
 	}
 
 	// ---- Add tab -----------------------------------------------------------
@@ -135,7 +157,7 @@ public class PookieScreen extends Screen {
 		search = new TextFieldWidget(this.textRenderer, panelLeft(), contentTop(), panelWidth(), 20,
 				Text.literal("Search"));
 		search.setMaxLength(16);
-		search.setPlaceholder(Text.literal("Search players…").formatted(Formatting.DARK_GRAY));
+		search.setPlaceholder(Text.literal("Search players...").formatted(Formatting.DARK_GRAY));
 		search.setChangedListener(text -> {
 			lastEditMillis = System.currentTimeMillis();
 			searchPending = true;
@@ -195,6 +217,12 @@ public class PookieScreen extends Screen {
 				&& !pookieUuids.contains(mojangResult.uuid())) {
 			result.remove(mojangResult.uuid()); // avoid duplicate lower down
 			rows.add(addRow(mojangResult.uuid(), mojangResult.name(), onlineUuids.contains(mojangResult.uuid())));
+		} else if (mojangResult == null && !query().isEmpty() && mojangResultQuery.equalsIgnoreCase(query())) {
+			// Mojang confirmed no such account — still let the user add it (no head).
+			UUID offline = MojangApi.offlineUuid(query());
+			if (!pookieUuids.contains(offline)) {
+				rows.add(addRow(offline, query(), false));
+			}
 		}
 		rows.addAll(result.values());
 
@@ -250,12 +278,13 @@ public class PookieScreen extends Screen {
 		addDrawableChild(toggle(leftX, y0, colW, "Mod enabled", s.modEnabled, v -> s.modEnabled = v));
 		addDrawableChild(toggle(leftX, y0 + step, colW, "Pet protection", s.petProtection, v -> s.petProtection = v));
 		addDrawableChild(toggle(leftX, y0 + step * 2, colW, "Confirmations", s.confirmationMessages, v -> s.confirmationMessages = v));
-		addDrawableChild(new IntSlider(leftX, y0 + step * 3, colW, "Look-at", "°", 1, 15,
+		addDrawableChild(toggle(leftX, y0 + step * 3, colW, "Chat name prefix", s.pookieNamePrefix, v -> s.pookieNamePrefix = v));
+		addDrawableChild(new IntSlider(leftX, y0 + step * 4, colW, "Look-at", "deg", 1, 15,
 				(int) Math.round(s.lookAtToleranceDegrees), v -> {
 			s.lookAtToleranceDegrees = v;
 			save();
 		}));
-		addDrawableChild(new IntSlider(leftX, y0 + step * 4, colW, "Last-seen window", "d", 1, 30,
+		addDrawableChild(new IntSlider(leftX, y0 + step * 5, colW, "Last-seen window", "d", 1, 30,
 				s.lastSeenWindowDays, v -> {
 			s.lastSeenWindowDays = v;
 			save();
@@ -269,7 +298,9 @@ public class PookieScreen extends Screen {
 		}));
 		addColorButton = ButtonWidget.builder(Text.literal("Add glow color"),
 				b -> this.client.setScreen(new ColorEditScreen(this, Text.literal("Add glow color"),
-						s.aboutToAddColor, applyColor(c -> s.aboutToAddColor = c))))
+						s.aboutToAddColor, s.aboutToAddAlpha,
+						applyColor(c -> s.aboutToAddColor = c),
+						applyColor(a -> s.aboutToAddAlpha = a))))
 				.dimensions(rightX, y0 + step, colW, 20).build();
 		addDrawableChild(addColorButton);
 
@@ -280,7 +311,9 @@ public class PookieScreen extends Screen {
 		}));
 		removeColorButton = ButtonWidget.builder(Text.literal("Remove glow color"),
 				b -> this.client.setScreen(new ColorEditScreen(this, Text.literal("Remove glow color"),
-						s.aboutToRemoveColor, applyColor(c -> s.aboutToRemoveColor = c))))
+						s.aboutToRemoveColor, s.aboutToRemoveAlpha,
+						applyColor(c -> s.aboutToRemoveColor = c),
+						applyColor(a -> s.aboutToRemoveAlpha = a))))
 				.dimensions(rightX, y0 + step * 3, colW, 20).build();
 		addDrawableChild(removeColorButton);
 
@@ -321,18 +354,23 @@ public class PookieScreen extends Screen {
 
 		if (tab == Tab.SETTINGS) {
 			PookieSettings s = PookieConfig.settings();
-			drawSwatch(context, addColorButton, s.aboutToAddColor);
-			drawSwatch(context, removeColorButton, s.aboutToRemoveColor);
+			drawSwatch(context, addColorButton, s.aboutToAddColor, s.aboutToAddAlpha);
+			drawSwatch(context, removeColorButton, s.aboutToRemoveColor, s.aboutToRemoveAlpha);
 		}
 	}
 
-	private void drawSwatch(DrawContext context, ButtonWidget button, int rgb) {
+	private void drawSwatch(DrawContext context, ButtonWidget button, int rgb, int alpha) {
 		if (button == null) {
 			return;
 		}
 		int sx = button.getX() + button.getWidth() - 18;
 		int sy = button.getY() + 4;
-		context.fill(sx, sy, sx + 12, sy + 12, 0xFF000000 | rgb);
+		// Checker behind so alpha is visible.
+		context.fill(sx, sy, sx + 12, sy + 12, 0xFF555555);
+		context.fill(sx, sy, sx + 6, sy + 6, 0xFF888888);
+		context.fill(sx + 6, sy + 6, sx + 12, sy + 12, 0xFF888888);
+		int argb = (MathHelper.clamp(alpha, 0, 255) << 24) | (rgb & 0xFFFFFF);
+		context.fill(sx, sy, sx + 12, sy + 12, argb);
 		GuiUtil.drawBorder(context, sx, sy, 12, 12, 0xFFFFFFFF);
 	}
 

@@ -20,6 +20,9 @@ public final class HeadRenderer {
 	}
 
 	public static void draw(DrawContext context, UUID uuid, int x, int y, int size) {
+		if (!PookieText.hasAccount(uuid)) {
+			return; // Accountless pookie (no Mojang account) — no head to draw.
+		}
 		MinecraftClient client = MinecraftClient.getInstance();
 		Matrix3x2fStack matrices = context.getMatrices();
 		matrices.pushMatrix();

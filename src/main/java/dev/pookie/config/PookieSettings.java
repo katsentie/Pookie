@@ -5,7 +5,8 @@ package dev.pookie.config;
  *
  * <p>Plain mutable fields with sensible defaults so Gson can (de)serialize
  * directly and missing fields fall back to the defaults set here. Colors are
- * stored as {@code 0xRRGGBB} ints; alpha is applied at render time.
+ * stored as {@code 0xRRGGBB} ints with a separate {@code 0..255} alpha field
+ * — the alpha multiplies into render-time pulse/fade alphas.
  */
 public class PookieSettings {
 
@@ -18,6 +19,12 @@ public class PookieSettings {
 	/** Require a confirmation step for {@code /pookie clear} and {@code clear online}. */
 	public boolean confirmationMessages = true;
 
+	/**
+	 * If on, every pookie's name in incoming chat is prefixed with a pink
+	 * {@code ☮} so they're easy to spot.
+	 */
+	public boolean pookieNamePrefix = false;
+
 	/** Angular tolerance (degrees) for the look-at keybind's crosshair pick. */
 	public double lookAtToleranceDegrees = 5.0;
 
@@ -27,11 +34,17 @@ public class PookieSettings {
 	/** Preview glow color while holding to add. Default: a friendly green. */
 	public int aboutToAddColor = 0x55FF55;
 
+	/** Opacity (0..255) for the add-preview/commit glow. */
+	public int aboutToAddAlpha = 0xFF;
+
 	/** Ticks the keybind must be held before a remove commits. 0 = instant. */
 	public int holdToRemoveTicks = 0;
 
 	/** Preview glow color while holding to remove. Default: red. */
 	public int aboutToRemoveColor = 0xFF5555;
+
+	/** Opacity (0..255) for the remove-preview/commit glow. */
+	public int aboutToRemoveAlpha = 0xFF;
 
 	/** Duration (ticks) of the on-commit feedback flash. Short by design. */
 	public int feedbackFlashTicks = 4;

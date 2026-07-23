@@ -62,6 +62,17 @@ public final class PookieManager {
 		return PookieConfig.data().pookies.size();
 	}
 
+	/** Snapshot of every pookie's last-known name (drops nulls/blanks). */
+	public static Set<String> allNames() {
+		Set<String> names = new HashSet<>();
+		for (Pookie p : PookieConfig.data().pookies.values()) {
+			if (p.lastKnownName() != null && !p.lastKnownName().isBlank()) {
+				names.add(p.lastKnownName());
+			}
+		}
+		return names;
+	}
+
 	// ---- Mutations ---------------------------------------------------------
 
 	/**

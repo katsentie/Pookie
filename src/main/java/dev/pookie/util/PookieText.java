@@ -37,6 +37,16 @@ public final class PookieText {
 	}
 
 	/**
+	 * True if {@code uuid} is a real (version-4) Minecraft account, so it has a
+	 * resolvable skin/head. Pookies added by a name with no Mojang account use a
+	 * version-3 offline UUID instead — those have no head to draw, so callers
+	 * skip {@link #head(UUID)} for them.
+	 */
+	public static boolean hasAccount(UUID uuid) {
+		return uuid != null && uuid.version() == 4;
+	}
+
+	/**
 	 * An inline player head sprite for the given account, using the vanilla
 	 * 1.21.9+ object text component. The skin is resolved dynamically.
 	 */

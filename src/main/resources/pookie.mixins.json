@@ -4,7 +4,8 @@
 	"package": "dev.pookie.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
-		"ClientPlayerInteractionManagerMixin"
+		"ClientPlayerInteractionManagerMixin",
+		"PlayerEntityRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

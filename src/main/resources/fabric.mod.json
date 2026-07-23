@@ -3,11 +3,16 @@
 	"id": "pookie",
 	"version": "${version}",
 	"name": "Pookie",
-	"description": "A client-side friends list for PvP/anarchy. Mark people as pookies and the mod stops you from accidentally hurting them.",
+	"description": "client-side friends list for pvp and anarchy. mark people as pookies so you don't swing on them by accident. they get a marker by their name and an optional glow.",
 	"authors": [
-		"minecraftdestroyer2010"
+		"Avalenced"
 	],
-	"contact": {},
+	"contact": {
+		"homepage": "https://github.com/Avalenced/Pookie",
+		"repo": "https://github.com/Avalenced/Pookie",
+		"issues": "https://github.com/Avalenced/Pookie/issues",
+		"sources": "https://github.com/Avalenced/Pookie"
+	},
 	"license": "MIT",
 	"icon": "assets/pookie/icon.png",
 	"environment": "client",

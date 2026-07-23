@@ -8,39 +8,37 @@ import net.minecraft.client.render.RenderSetup;
 import net.minecraft.util.Identifier;
 
 /**
- * The Pookie glow's render pipeline + layer. Clones vanilla's
- * {@code rendertype_outline} (a flat-color silhouette of the entity model) but
- * with depth testing enabled and rendered into the main framebuffer, so the
- * result is occluded by terrain instead of x-raying through it.
+ * The Pookie glow's render pipeline + layer.
  *
- * <p>The pipeline reuses vanilla shaders ({@code core/rendertype_outline}), so
- * it compiles lazily on first use via the GPU device's pipeline cache — no
- * registration needed.
+ * <p>Built on {@link RenderPipelines#POSITION_COLOR_SNIPPET} (vertex format
+ * {@code POSITION_COLOR}, vanilla {@code core/position_color} shaders) rather
+ * than the outline snippet. That choice is deliberate: the outline fragment
+ * shader emits {@code vec4(vertexColor.rgb, 1.0)} — it <em>forces alpha to 1</em>,
+ * and the outline snippet doesn't enable any blend, so any user-chosen alpha
+ * we put into the vertex stream silently disappeared. {@code position_color}
+ * passes alpha through ({@code vertexColor * ColorModulator}) and the snippet
+ * already enables {@link com.mojang.blaze3d.pipeline.BlendFunction#TRANSLUCENT},
+ * so vertex alpha actually controls the silhouette's transparency.
  *
- * <p>A single shared 1×1 white texture is bound as {@code Sampler0} so the
- * outline shader's alpha-cutout pass always passes; the visible silhouette is
- * therefore the model's full geometry (no per-skin cutout).
+ * <p>We override depth test to {@code LEQUAL} so the silhouette is occluded
+ * by terrain in front of the entity (non-x-ray). The pipeline reuses vanilla
+ * shaders, so it compiles lazily on first use via the GPU device's pipeline
+ * cache — no registration needed.
  */
 public final class GlowPipeline {
 
-	/** Custom outline pipeline: depth-tested, no culling, no depth write. */
+	/** Custom pipeline: depth-tested, translucent, no culling, no depth write. */
 	public static final RenderPipeline POOKIE_GLOW = RenderPipeline
-			.builder(RenderPipelines.RENDERTYPE_OUTLINE_SNIPPET)
+			.builder(RenderPipelines.POSITION_COLOR_SNIPPET)
 			.withLocation(Identifier.of("pookie", "pipeline/glow"))
 			.withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
 			.withCull(false)
 			.build();
 
-	/** 1×1 opaque white texture bound as the outline shader's Sampler0. */
-	public static final Identifier WHITE_TEXTURE =
-			Identifier.of("pookie", "textures/glow/white.png");
-
 	/** Single shared layer; renders into the main framebuffer (default target). */
 	public static final RenderLayer GLOW_LAYER = RenderLayer.of(
 			"pookie_glow",
-			RenderSetup.builder(POOKIE_GLOW)
-					.texture("Sampler0", WHITE_TEXTURE)
-					.build());
+			RenderSetup.builder(POOKIE_GLOW).build());
 
 	private GlowPipeline() {
 	}

@@ -8,12 +8,14 @@ import net.minecraft.client.util.BufferAllocator;
 
 /**
  * A drop-in replacement for vanilla's {@link OutlineVertexConsumerProvider}
- * that routes every requested layer to the depth-tested {@link GlowPipeline#GLOW_LAYER}
- * and forces a single configurable color on every vertex.
+ * that routes every requested layer to {@link GlowPipeline#GLOW_LAYER} and
+ * forces a single configurable color on every vertex.
  *
- * <p>The renderer (see {@code ModelCommandRenderer}) calls
- * {@code setColor(model.outlineColor())} before {@code getBuffer(...)} on every
- * model command, so per-call color is honored automatically.
+ * <p>{@code ModelCommandRenderer} calls {@code setColor(model.outlineColor())}
+ * before {@code getBuffer(...)} on every model command, so the per-call color
+ * is honored automatically. The {@code outlineColor} carries our user-chosen
+ * alpha in its high byte, and the GLOW_LAYER's pipeline is alpha-respecting
+ * (see {@link GlowPipeline}).
  */
 public class PookieOutlineVCP extends OutlineVertexConsumerProvider {
 
@@ -38,9 +40,14 @@ public class PookieOutlineVCP extends OutlineVertexConsumerProvider {
 	}
 
 	/**
-	 * Translates entity model vertex calls into {@code POSITION_TEXTURE_COLOR}
-	 * (the outline pipeline's vertex format), dropping overlay/light/normal and
-	 * forcing color to the fixed outline tint.
+	 * Translates entity model vertex calls into {@code POSITION_COLOR}
+	 * (the glow pipeline's vertex format), dropping every other attribute the
+	 * model dispatcher emits and forcing a single ARGB color per vertex.
+	 *
+	 * <p>{@code POSITION_COLOR} needs only position + color, so we commit both
+	 * inside {@link #vertex(float, float, float)} and treat every other call
+	 * (texture/light/normal/overlay/color) as a no-op. That way the model
+	 * dispatcher can call them in any order without corrupting the buffer.
 	 */
 	private record FlatColorConsumer(VertexConsumer delegate, int color) implements VertexConsumer {
 		@Override
@@ -61,7 +68,6 @@ public class PookieOutlineVCP extends OutlineVertexConsumerProvider {
 
 		@Override
 		public VertexConsumer texture(float u, float v) {
-			this.delegate.texture(u, v);
 			return this;
 		}
 

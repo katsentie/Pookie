@@ -10,21 +10,25 @@ import java.util.List;
  * Holds the transient glow state the {@link GlowRenderer} draws each frame:
  * an optional hold-to-confirm preview, and zero or more short commit flashes.
  *
- * <p>Colors are {@code 0xRRGGBB}. All glows here are drawn depth-tested, so they
- * are occluded by terrain (never x-ray).
+ * <p>Colors are {@code 0xRRGGBB}. Each preview/flash also carries a user-chosen
+ * alpha multiplier in [0, 1] (sourced from settings) — the renderer multiplies
+ * it into the per-frame pulse/fade alpha. Glows are drawn depth-tested, so
+ * they're occluded by terrain (never x-ray).
  */
 public final class GlowManager {
 
 	/** One fading commit flash on a specific entity. */
-	private record Flash(Entity entity, int rgb, long startMillis, long endMillis) {
+	private record Flash(Entity entity, int rgb, float userAlpha, long startMillis, long endMillis) {
 		float alpha(long now) {
 			float span = endMillis - startMillis;
-			return span <= 0 ? 0f : Math.max(0f, (endMillis - now) / span);
+			float fade = span <= 0 ? 0f : Math.max(0f, (endMillis - now) / span);
+			return fade * userAlpha;
 		}
 	}
 
 	private static Entity previewEntity;
 	private static int previewRgb;
+	private static float previewAlpha = 1f;
 
 	private static final List<Flash> FLASHES = new ArrayList<>();
 
@@ -33,9 +37,11 @@ public final class GlowManager {
 
 	// ---- preview (set every tick while holding) ----------------------------
 
-	public static void setPreview(Entity entity, int rgb) {
+	/** {@code userAlpha} is in [0, 1] (typically settings alpha / 255). */
+	public static void setPreview(Entity entity, int rgb, float userAlpha) {
 		previewEntity = entity;
 		previewRgb = rgb;
+		previewAlpha = clamp01(userAlpha);
 	}
 
 	public static void clearPreview() {
@@ -50,16 +56,25 @@ public final class GlowManager {
 		return previewRgb;
 	}
 
+	public static float previewAlpha() {
+		return previewAlpha;
+	}
+
 	// ---- commit flashes ----------------------------------------------------
 
-	/** Flashes {@code entity} in {@code rgb} for {@code ticks} (20 ticks = 1s). */
-	public static void flash(Entity entity, int rgb, int ticks) {
+	/**
+	 * Flashes {@code entity} in {@code rgb} for {@code ticks} (20 ticks = 1s).
+	 * If a flash is already active on this entity it's replaced, so spam
+	 * add/remove keypresses don't queue up multiple overlapping flashes.
+	 */
+	public static void flash(Entity entity, int rgb, float userAlpha, int ticks) {
 		if (entity == null) {
 			return;
 		}
 		long now = System.currentTimeMillis();
 		long durationMs = Math.max(1, ticks) * 50L;
-		FLASHES.add(new Flash(entity, rgb, now, now + durationMs));
+		FLASHES.removeIf(f -> f.entity() == entity);
+		FLASHES.add(new Flash(entity, rgb, clamp01(userAlpha), now, now + durationMs));
 	}
 
 	/** Removes expired flashes; called each render frame. */
@@ -92,7 +107,7 @@ public final class GlowManager {
 		return 0xFFFFFF;
 	}
 
-	/** Remaining flash strength in [0,1] for a fade-out, or 0 if not flashing. */
+	/** Remaining flash strength in [0,1], including the user's alpha multiplier. */
 	public static float flashAlpha(Entity entity) {
 		long now = System.currentTimeMillis();
 		for (Flash f : FLASHES) {
@@ -110,5 +125,9 @@ public final class GlowManager {
 	public static void clearAll() {
 		previewEntity = null;
 		FLASHES.clear();
+	}
+
+	private static float clamp01(float v) {
+		return v < 0f ? 0f : (v > 1f ? 1f : v);
 	}
 }

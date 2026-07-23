@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import dev.pookie.PookieClient;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -88,6 +89,18 @@ public final class MojangApi {
 					CACHE.remove(lowerName);
 					return Optional.empty();
 				});
+	}
+
+	/**
+	 * The deterministic offline-mode UUID Minecraft derives from a bare username
+	 * ({@code OfflinePlayer:<name>}, a version-3 name UUID). Used as the stand-in
+	 * identity for a pookie added by a name with no Mojang account — and since it
+	 * matches the player's UUID on offline/cracked servers, protection still
+	 * applies there. Real Mojang accounts are version-4, so the UUID version also
+	 * tells callers whether there's a real head to show.
+	 */
+	public static UUID offlineUuid(String name) {
+		return UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8));
 	}
 
 	/** Converts Mojang's 32-char dashless hex id into a {@link UUID}. */

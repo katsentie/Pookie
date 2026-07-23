@@ -38,18 +38,46 @@ public final class LookAtHandler {
 	private static void onTick(MinecraftClient client) {
 		PookieSettings settings = PookieConfig.settings();
 
-		if (!settings.modEnabled) {
-			reset();
-			return;
+		// Mod-toggle keybind runs unconditionally so it can re-enable the mod.
+		while (PookieKeybinds.toggleMod.wasPressed()) {
+			settings.modEnabled = !settings.modEnabled;
+			PookieConfig.saveSettings();
+			if (client.player != null) {
+				Text state = settings.modEnabled
+						? Text.literal("enabled").formatted(Formatting.GREEN)
+						: Text.literal("disabled").formatted(Formatting.RED);
+				// Route straight to the chat box — never the action-bar overlay.
+				client.inGameHud.getChatHud().addMessage(
+						PookieText.message(Text.literal("Mod ").append(state)));
+			}
+			if (!settings.modEnabled) {
+				GlowManager.clearAll();
+				reset();
+			}
 		}
 
-		// GUI keybind (edge-triggered; works even with a screen closing).
+		// The GUI and add/remove keybinds keep working while the mod is disabled;
+		// only the gameplay (protection, glows, name prefix) goes silent.
 		while (PookieKeybinds.openGui.wasPressed()) {
 			client.setScreen(PookieScreens.create(null));
 		}
 
 		if (client.player == null || client.world == null || client.currentScreen != null) {
 			reset();
+			return;
+		}
+
+		// Disabled: add/remove still works, but silently — a chat message only,
+		// with no preview glow, commit flash, sound, or hold-to-confirm.
+		if (!settings.modEnabled) {
+			boolean pressed = PookieKeybinds.lookAt.isPressed();
+			if (pressed && !wasPressed) {
+				PlayerEntity t = LookAtTargeter.findTarget(settings.lookAtToleranceDegrees);
+				if (t != null) {
+					applyToggle(client, t, PookieManager.isPookie(t.getUuid()));
+				}
+			}
+			wasPressed = pressed;
 			return;
 		}
 
@@ -77,7 +105,7 @@ public final class LookAtHandler {
 		if (requiredTicks <= 0) {
 			commit(client, settings);
 		} else {
-			GlowManager.setPreview(target, previewColor(settings));
+			GlowManager.setPreview(target, previewColor(settings), previewAlpha(settings));
 		}
 	}
 
@@ -90,7 +118,7 @@ public final class LookAtHandler {
 			return;
 		}
 		heldTicks++;
-		GlowManager.setPreview(target, previewColor(settings));
+		GlowManager.setPreview(target, previewColor(settings), previewAlpha(settings));
 		if (heldTicks >= requiredTicks) {
 			commit(client, settings);
 		}
@@ -111,18 +139,32 @@ public final class LookAtHandler {
 			return;
 		}
 
-		String name = target.getGameProfile().name();
+		applyToggle(client, target, removing);
 		if (removing) {
-			PookieManager.remove(target.getUuid());
 			client.player.playSound(SoundEvents.BLOCK_NOTE_BLOCK_BASS.value(), 1.0F, 1.0F);
-			GlowManager.flash(target, settings.aboutToRemoveColor, settings.feedbackFlashTicks);
+			GlowManager.flash(target, settings.aboutToRemoveColor,
+					settings.aboutToRemoveAlpha / 255f, settings.feedbackFlashTicks);
+		} else {
+			client.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
+			GlowManager.flash(target, settings.aboutToAddColor,
+					settings.aboutToAddAlpha / 255f, settings.feedbackFlashTicks);
+		}
+	}
+
+	/**
+	 * Applies the add/remove and posts the chat confirmation. Shared by the full
+	 * (mod-enabled) commit path and the silent (mod-disabled) path, so add/remove
+	 * still works — and still confirms in chat — while the mod is toggled off.
+	 */
+	private static void applyToggle(MinecraftClient client, PlayerEntity entity, boolean removing) {
+		String name = entity.getGameProfile().name();
+		if (removing) {
+			PookieManager.remove(entity.getUuid());
 			client.player.sendMessage(PookieText.message(Text.literal("Removed ")
 					.append(Text.literal(name).withColor(PookieText.ACCENT))
 					.append(Text.literal(" from your pookies."))), false);
 		} else {
-			PookieManager.add(target.getUuid(), name);
-			client.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
-			GlowManager.flash(target, settings.aboutToAddColor, settings.feedbackFlashTicks);
+			PookieManager.add(entity.getUuid(), name);
 			client.player.sendMessage(PookieText.message(Text.literal("Added ")
 					.append(Text.literal(name).withColor(PookieText.ACCENT))
 					.append(Text.literal(" as a pookie."))), false);
@@ -131,6 +173,10 @@ public final class LookAtHandler {
 
 	private static int previewColor(PookieSettings settings) {
 		return removing ? settings.aboutToRemoveColor : settings.aboutToAddColor;
+	}
+
+	private static float previewAlpha(PookieSettings settings) {
+		return (removing ? settings.aboutToRemoveAlpha : settings.aboutToAddAlpha) / 255f;
 	}
 
 	private static void reset() {

@@ -106,13 +106,16 @@ public final class PookieCommand {
 		}
 
 		// Otherwise resolve the offline name via Mojang.
-		send(client, PookieText.message(Text.literal("Looking up \"" + name + "\"…").formatted(Formatting.GRAY)));
+		send(client, PookieText.message(Text.literal("Looking up \"" + name + "\"...").formatted(Formatting.GRAY)));
 		MojangApi.resolve(name).thenAccept(opt -> client.execute(() -> {
 			if (opt.isPresent()) {
 				finishAdd(client, opt.get().uuid(), opt.get().name());
 			} else {
+				// No Mojang account — still add it (no head), keyed by the offline
+				// UUID so it also matches the player on offline/cracked servers.
 				send(client, PookieText.message(Text.literal("No Minecraft account named \"" + name + "\".")
 						.formatted(Formatting.RED)));
+				finishAdd(client, MojangApi.offlineUuid(name), name);
 			}
 		}));
 		return 1;
@@ -121,9 +124,12 @@ public final class PookieCommand {
 	private static void finishAdd(MinecraftClient client, java.util.UUID uuid, String name) {
 		boolean added = PookieManager.add(uuid, name);
 		if (added) {
-			send(client, PookieText.message(Text.literal("Added ")
-					.append(PookieText.head(uuid))
-					.append(Text.literal(" " + name).withColor(PookieText.ACCENT))
+			MutableText body = Text.literal("Added ");
+			if (PookieText.hasAccount(uuid)) {
+				body.append(PookieText.head(uuid)).append(Text.literal(" "));
+			}
+			send(client, PookieText.message(body
+					.append(Text.literal(name).withColor(PookieText.ACCENT))
 					.append(Text.literal(" as a pookie."))));
 		} else {
 			send(client, PookieText.message(Text.literal(name + " is already a pookie.")
@@ -163,10 +169,11 @@ public final class PookieCommand {
 		send(client, PookieText.message(Text.literal("Your pookies (" + pookies.size() + "):")
 				.formatted(Formatting.WHITE)));
 		for (Pookie p : pookies) {
-			MutableText row = Text.literal("  ")
-					.append(PookieText.head(p.uuid()))
-					.append(Text.literal(" "))
-					.append(PookieText.clickableRemove(p.lastKnownName()));
+			MutableText row = Text.literal("  ");
+			if (PookieText.hasAccount(p.uuid())) {
+				row.append(PookieText.head(p.uuid())).append(Text.literal(" "));
+			}
+			row.append(PookieText.clickableRemove(p.lastKnownName()));
 			if (online.contains(p.uuid())) {
 				row.append(Text.literal(" ●").formatted(Formatting.GREEN)); // online dot
 			}
@@ -254,6 +261,6 @@ public final class PookieCommand {
 	private static void helpLine(MinecraftClient client, String command, String description) {
 		send(client, Text.literal("  ")
 				.append(Text.literal(command).withColor(PookieText.ACCENT))
-				.append(Text.literal(" – " + description).formatted(Formatting.GRAY)));
+				.append(Text.literal(" - " + description).formatted(Formatting.GRAY)));
 	}
 }
