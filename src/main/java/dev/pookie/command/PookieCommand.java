@@ -241,7 +241,7 @@ public final class PookieCommand {
 	private static int gui(CommandContext<FabricClientCommandSource> ctx) {
 		Minecraft client = ctx.getSource().getClient();
 		// Screens can't be opened mid-command-dispatch; defer to the next tick.
-		client.execute(() -> client.gui.setScreen(PookieScreens.create(null)));
+		client.execute(() -> client.setScreen(PookieScreens.create(null)));
 		return 1;
 	}
 

@@ -1,6 +1,6 @@
 # Pookie
 
-client-side fabric mod for minecraft 26.2. mark people as pookies (your friends) and you stop hitting them by accident. good for pvp and anarchy where you're fighting next to people you don't want to kill.
+client-side fabric mod for minecraft 26.1.x. mark people as pookies (your friends) and you stop hitting them by accident. good for pvp and anarchy where you're fighting next to people you don't want to kill.
 
 all client-side, nothing needed on the server.
 
@@ -17,7 +17,7 @@ all client-side, nothing needed on the server.
 
 ## install
 
-this branch is the 26.2 port. there is no release for it yet, so build it (below) and drop the jar in your `mods/` folder next to [fabric api](https://modrinth.com/mod/fabric-api). mod menu is optional, just for the settings screen.
+this branch is the 26.1.x version. there is no release for it yet, so build it (below) and drop the jar in your `mods/` folder next to [fabric api](https://modrinth.com/mod/fabric-api). mod menu is optional, just for the settings screen.
 
 ## build
 

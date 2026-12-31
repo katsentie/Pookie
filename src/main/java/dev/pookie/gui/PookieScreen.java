@@ -254,7 +254,7 @@ public class PookieScreen extends Screen {
 		}
 		lastLookup = q;
 		MojangApi.resolve(q).thenAccept(opt -> this.minecraft.execute(() -> {
-			if (this.minecraft.gui.screen() != this || tab != Tab.ADD || !query().equalsIgnoreCase(q)) {
+			if (this.minecraft.screen != this || tab != Tab.ADD || !query().equalsIgnoreCase(q)) {
 				return;
 			}
 			mojangResult = opt.orElse(null);
@@ -297,7 +297,7 @@ public class PookieScreen extends Screen {
 			save();
 		}));
 		addColorButton = Button.builder(Component.literal("Add glow color"),
-				b -> this.minecraft.gui.setScreen(new ColorEditScreen(this, Component.literal("Add glow color"),
+				b -> this.minecraft.setScreen(new ColorEditScreen(this, Component.literal("Add glow color"),
 						s.aboutToAddColor, s.aboutToAddAlpha,
 						applyColor(c -> s.aboutToAddColor = c),
 						applyColor(a -> s.aboutToAddAlpha = a))))
@@ -310,7 +310,7 @@ public class PookieScreen extends Screen {
 			save();
 		}));
 		removeColorButton = Button.builder(Component.literal("Remove glow color"),
-				b -> this.minecraft.gui.setScreen(new ColorEditScreen(this, Component.literal("Remove glow color"),
+				b -> this.minecraft.setScreen(new ColorEditScreen(this, Component.literal("Remove glow color"),
 						s.aboutToRemoveColor, s.aboutToRemoveAlpha,
 						applyColor(c -> s.aboutToRemoveColor = c),
 						applyColor(a -> s.aboutToRemoveAlpha = a))))
@@ -376,7 +376,7 @@ public class PookieScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		this.minecraft.gui.setScreen(parent);
+		this.minecraft.setScreen(parent);
 	}
 
 	// ---- integer slider ----------------------------------------------------

@@ -58,10 +58,10 @@ public final class LookAtHandler {
 		// The GUI and add/remove keybinds keep working while the mod is disabled;
 		// only the gameplay (protection, glows, name prefix) goes silent.
 		while (PookieKeybinds.openGui.consumeClick()) {
-			client.gui.setScreen(PookieScreens.create(null));
+			client.setScreen(PookieScreens.create(null));
 		}
 
-		if (client.player == null || client.level == null || client.gui.screen() != null) {
+		if (client.player == null || client.level == null || client.screen != null) {
 			reset();
 			return;
 		}

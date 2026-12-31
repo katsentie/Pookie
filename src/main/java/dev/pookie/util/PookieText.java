@@ -45,7 +45,7 @@ public final class PookieText {
 	 */
 	public static void chat(Minecraft client, Component line) {
 		if (client != null && client.gui != null) {
-			client.gui.hud.getChat().addClientSystemMessage(line);
+			client.gui.getChat().addClientSystemMessage(line);
 		}
 	}
 

@@ -6,6 +6,7 @@ import dev.pookie.config.PookieConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.entity.Entity;
@@ -22,8 +23,8 @@ import net.minecraft.world.phys.shapes.Shapes;
  * <p>26.x replaced the immediate-mode buffer sources with the submit-node
  * pipeline, and with them went {@code OutlineVertexConsumerProvider} and the
  * model command dispatcher that the old model-silhouette glow was built on.
- * {@code SubmitNodeCollector#submitShapeOutline} is the supported way to draw
- * a world-space outline now, and unlike vanilla's entity-outline effect it
+ * {@code SubmitNodeCollector#submitCustomGeometry} is the way to draw a
+ * world-space outline in 26.1, and unlike vanilla's entity-outline effect it
  * respects both the depth buffer and the user's alpha.
  */
 public final class GlowRenderer {
@@ -81,11 +82,17 @@ public final class GlowRenderer {
 
 		pose.pushPose();
 		pose.translate(-cam.x, -cam.y, -cam.z);
-		collector.submitShapeOutline(pose, Shapes.create(box.inflate(0.02)), RenderTypes.lines(),
-				argb(rgb, (int) (0xE6 * alphaScale)), 2.5F, false);
-		collector.submitShapeOutline(pose, Shapes.create(box.inflate(0.12)), RenderTypes.lines(),
-				argb(rgb, (int) (0x4D * alphaScale)), 1.5F, false);
+		outline(collector, pose, box.inflate(0.02), argb(rgb, (int) (0xE6 * alphaScale)), 2.5F);
+		outline(collector, pose, box.inflate(0.12), argb(rgb, (int) (0x4D * alphaScale)), 1.5F);
 		pose.popPose();
+	}
+
+	private static void outline(SubmitNodeCollector collector, PoseStack pose, AABB box, int color, float lineWidth) {
+		collector.submitCustomGeometry(pose, RenderTypes.lines(), (last, lines) -> {
+			PoseStack at = new PoseStack();
+			at.last().set(last);
+			ShapeRenderer.renderShape(at, lines, Shapes.create(box), 0, 0, 0, color, lineWidth);
+		});
 	}
 
 	private static int argb(int rgb, int alpha) {
