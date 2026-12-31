@@ -8,7 +8,7 @@ all client-side, nothing needed on the server.
 
 - **attack protection**: your melee hits on a pookie get cancelled, unless you're holding something with no attack damage (empty hand, food, pearls, snowballs, eggs) so you can still boost them around.
 - **pet protection** (on by default): same deal for tamed mobs owned by a pookie (wolves, cats, horses, and so on).
-- **mark by looking**: point your crosshair at someone and hit the keybind (default `;`) to add or remove them. optional hold-to-confirm with a preview glow.
+- **mark by looking**: point your crosshair at someone and hit the keybind (default `O`) to add or remove them. optional hold-to-confirm with a preview glow.
 - **glow**: pookies can glow so you can pick them out in a fight. it's depth-tested, so walls and terrain block it. not an x-ray.
 - **name marker**: a little peace sign in front of a pookie's nametag.
 - **commands**: `/pookie add|remove|list|clear|gui|help` with tab completion. `/pookie list` shows player heads, click a name to remove.
