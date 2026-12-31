@@ -11,7 +11,7 @@ public final class PookieKeybinds {
 	public static final KeyMapping.Category CATEGORY =
 			KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pookie", "main"));
 
-	/** Toggle a looked-at player as a pookie. Default: {@code O}. */
+	/** Toggle a looked-at player as a pookie. Default: semicolon (O opens the vanilla friends list since 26.2). */
 	public static KeyMapping lookAt;
 
 	/** Open the Pookie GUI. No default binding. */
@@ -27,7 +27,7 @@ public final class PookieKeybinds {
 		lookAt = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.pookie.look_at",
 				InputConstants.Type.KEYBOARD,
-				InputConstants.KEY_O,
+				InputConstants.KEY_SEMICOLON,
 				CATEGORY));
 
 		openGui = KeyMappingHelper.registerKeyMapping(new KeyMapping(
