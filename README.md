@@ -17,7 +17,7 @@ all client-side, nothing needed on the server.
 
 ## install
 
-this branch is the 26.2 port. there is no release for it yet, so build it (below) and drop the jar in your `mods/` folder next to [fabric api](https://modrinth.com/mod/fabric-api). mod menu is optional, just for the settings screen.
+this branch is the 26.2 version. there is no release for it yet, so build it (below) and drop the jar in your `mods/` folder next to [fabric api](https://modrinth.com/mod/fabric-api). mod menu is optional, just for the settings screen.
 
 ## build
 
