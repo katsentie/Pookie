@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 /** Registers Pookie's key mappings under a dedicated controls category. */
 public final class PookieKeybinds {
@@ -27,19 +26,19 @@ public final class PookieKeybinds {
 	public static void register() {
 		lookAt = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.pookie.look_at",
-				InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_O,
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_O,
 				CATEGORY));
 
 		openGui = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.pookie.open_gui",
-				InputConstants.Type.KEYSYM,
+				InputConstants.Type.KEYBOARD,
 				InputConstants.UNKNOWN.getValue(),
 				CATEGORY));
 
 		toggleMod = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.pookie.toggle_mod",
-				InputConstants.Type.KEYSYM,
+				InputConstants.Type.KEYBOARD,
 				InputConstants.UNKNOWN.getValue(),
 				CATEGORY));
 	}
