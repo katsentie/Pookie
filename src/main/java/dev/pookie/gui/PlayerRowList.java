@@ -1,12 +1,12 @@
 package dev.pookie.gui;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
-import net.minecraft.client.gui.widget.ClickableWidget;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +17,7 @@ import java.util.UUID;
  * dot, and a hover action label. Clicking a row runs its action. Kept simple
  * and self-contained (mouse-wheel scrolling + a drawn scrollbar).
  */
-public class PlayerRowList extends ClickableWidget {
+public class PlayerRowList extends AbstractWidget {
 
 	/** One row. {@code onClick} runs when the row is left-clicked. */
 	public record Row(UUID uuid, String name, boolean online, boolean showDot,
@@ -28,11 +28,11 @@ public class PlayerRowList extends ClickableWidget {
 	private static final int HEAD_SIZE = 16;
 
 	private List<Row> rows = new ArrayList<>();
-	private Text emptyMessage = Text.literal("Nothing here yet.");
+	private Component emptyMessage = Component.literal("Nothing here yet.");
 	private double scroll;
 
 	public PlayerRowList(int x, int y, int width, int height) {
-		super(x, y, width, height, Text.literal("Pookie list"));
+		super(x, y, width, height, Component.literal("Pookie list"));
 	}
 
 	public void setRows(List<Row> rows) {
@@ -40,7 +40,7 @@ public class PlayerRowList extends ClickableWidget {
 		clampScroll();
 	}
 
-	public void setEmptyMessage(Text message) {
+	public void setEmptyMessage(Component message) {
 		this.emptyMessage = message;
 	}
 
@@ -53,12 +53,12 @@ public class PlayerRowList extends ClickableWidget {
 	}
 
 	private void clampScroll() {
-		scroll = MathHelper.clamp(scroll, 0, maxScroll());
+		scroll = Mth.clamp(scroll, 0, maxScroll());
 	}
 
 	@Override
-	protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
-		MinecraftClient client = MinecraftClient.getInstance();
+	protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+		Minecraft client = Minecraft.getInstance();
 		int left = getX();
 		int top = getY();
 		int right = getX() + getWidth();
@@ -66,10 +66,10 @@ public class PlayerRowList extends ClickableWidget {
 
 		// Panel background + border.
 		context.fill(left, top, right, bottom, 0x88000000);
-		GuiUtil.drawBorder(context, left, top, getWidth(), getHeight(), 0xFF000000);
+		context.outline(left, top, getWidth(), getHeight(), 0xFF000000);
 
 		if (rows.isEmpty()) {
-			context.drawCenteredTextWithShadow(client.textRenderer, emptyMessage,
+			context.centeredText(client.font, emptyMessage,
 					left + getWidth() / 2, top + getHeight() / 2 - 4, 0xFFAAAAAA);
 			return;
 		}
@@ -91,18 +91,18 @@ public class PlayerRowList extends ClickableWidget {
 
 			HeadRenderer.draw(context, row.uuid(), left + 6, ry + (ROW_HEIGHT - HEAD_SIZE) / 2, HEAD_SIZE);
 			int textY = ry + (ROW_HEIGHT - 8) / 2;
-			context.drawText(client.textRenderer, Text.literal(row.name()), left + 30, textY, 0xFFFFFFFF, false);
+			context.text(client.font, Component.literal(row.name()), left + 30, textY, 0xFFFFFFFF, false);
 
 			if (row.showDot() && row.online()) {
-				int nameRight = left + 30 + client.textRenderer.getWidth(row.name()) + 8;
+				int nameRight = left + 30 + client.font.width(row.name()) + 8;
 				int dotY = ry + ROW_HEIGHT / 2 - 2;
 				context.fill(nameRight, dotY, nameRight + 4, dotY + 4, 0xFF55DD55);
 			}
 
 			if (hovered && row.actionLabel() != null) {
-				Text label = Text.literal(row.actionLabel()).withColor(row.actionColor());
-				int lw = client.textRenderer.getWidth(label);
-				context.drawText(client.textRenderer, label, right - 10 - lw, textY, row.actionColor(), false);
+				Component label = Component.literal(row.actionLabel()).withColor(row.actionColor());
+				int lw = client.font.width(label);
+				context.text(client.font, label, right - 10 - lw, textY, row.actionColor(), false);
 			}
 		}
 		context.disableScissor();
@@ -110,7 +110,7 @@ public class PlayerRowList extends ClickableWidget {
 		drawScrollbar(context, right, top, bottom);
 	}
 
-	private void drawScrollbar(DrawContext context, int right, int top, int bottom) {
+	private void drawScrollbar(GuiGraphicsExtractor context, int right, int top, int bottom) {
 		double max = maxScroll();
 		if (max <= 0) {
 			return;
@@ -134,7 +134,7 @@ public class PlayerRowList extends ClickableWidget {
 	}
 
 	@Override
-	public boolean mouseClicked(Click click, boolean doubled) {
+	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
 		if (!isMouseOver(click.x(), click.y()) || click.button() != 0) {
 			return false;
 		}
@@ -147,7 +147,7 @@ public class PlayerRowList extends ClickableWidget {
 	}
 
 	@Override
-	protected void appendClickableNarrations(NarrationMessageBuilder builder) {
+	protected void updateWidgetNarration(NarrationElementOutput output) {
 		// List contents are visual; nothing concise to narrate.
 	}
 }

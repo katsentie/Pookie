@@ -4,9 +4,9 @@ import com.mojang.authlib.GameProfile;
 import dev.pookie.config.PookieConfig;
 import dev.pookie.data.LastSeenEntry;
 import dev.pookie.data.Pookie;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -167,9 +167,9 @@ public final class PookieManager {
 	/** UUIDs of players currently in the client's player list. */
 	public static Set<UUID> onlineUuids() {
 		Set<UUID> result = new HashSet<>();
-		ClientPlayNetworkHandler handler = MinecraftClient.getInstance().getNetworkHandler();
+		ClientPacketListener handler = Minecraft.getInstance().getConnection();
 		if (handler != null) {
-			for (PlayerListEntry entry : handler.getPlayerList()) {
+			for (PlayerInfo entry : handler.getOnlinePlayers()) {
 				result.add(entry.getProfile().id());
 			}
 		}
@@ -184,16 +184,16 @@ public final class PookieManager {
 	}
 
 	public static boolean isOnline(UUID uuid) {
-		ClientPlayNetworkHandler handler = MinecraftClient.getInstance().getNetworkHandler();
-		return handler != null && handler.getPlayerListEntry(uuid) != null;
+		ClientPacketListener handler = Minecraft.getInstance().getConnection();
+		return handler != null && handler.getPlayerInfo(uuid) != null;
 	}
 
 	/** Profiles of all players currently online (for the GUI Add tab). */
 	public static List<GameProfile> onlineProfiles() {
 		List<GameProfile> result = new ArrayList<>();
-		ClientPlayNetworkHandler handler = MinecraftClient.getInstance().getNetworkHandler();
+		ClientPacketListener handler = Minecraft.getInstance().getConnection();
 		if (handler != null) {
-			for (PlayerListEntry entry : handler.getPlayerList()) {
+			for (PlayerInfo entry : handler.getOnlinePlayers()) {
 				result.add(entry.getProfile());
 			}
 		}

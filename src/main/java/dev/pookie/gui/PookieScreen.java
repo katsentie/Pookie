@@ -8,15 +8,15 @@ import dev.pookie.data.LastSeenEntry;
 import dev.pookie.data.Pookie;
 import dev.pookie.util.MojangApi;
 import dev.pookie.util.PookieText;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.CyclingButtonWidget;
-import net.minecraft.client.gui.widget.SliderWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -39,7 +39,7 @@ public class PookieScreen extends Screen {
 	private PlayerRowList list;
 
 	// Search field — used by both the Pookies and Add tabs.
-	private TextFieldWidget search;
+	private EditBox search;
 
 	// Add tab: debounced Mojang lookup.
 	private long lastEditMillis;
@@ -49,11 +49,11 @@ public class PookieScreen extends Screen {
 	private String mojangResultQuery = "";
 
 	// Settings color buttons (swatches drawn over them).
-	private ButtonWidget addColorButton;
-	private ButtonWidget removeColorButton;
+	private Button addColorButton;
+	private Button removeColorButton;
 
 	public PookieScreen(Screen parent) {
-		super(Text.literal("Pookie"));
+		super(Component.literal("Pookie"));
 		this.parent = parent;
 	}
 
@@ -92,37 +92,37 @@ public class PookieScreen extends Screen {
 			case SETTINGS -> initSettings();
 		}
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> close())
-				.dimensions(this.width / 2 - 60, this.height - 28, 120, 20)
+		addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
+				.bounds(this.width / 2 - 60, this.height - 28, 120, 20)
 				.build());
 	}
 
 	private void addTab(int x, int y, int w, String label, Tab target) {
-		ButtonWidget button = ButtonWidget.builder(Text.literal(label), b -> {
+		Button button = Button.builder(Component.literal(label), b -> {
 			if (tab != target) {
 				tab = target;
-				clearAndInit();
+				rebuildWidgets();
 			}
-		}).dimensions(x, y, w, 20).build();
+		}).bounds(x, y, w, 20).build();
 		button.active = (tab != target); // current tab shown as pressed/disabled
-		addDrawableChild(button);
+		addRenderableWidget(button);
 	}
 
 	// ---- Pookies tab -------------------------------------------------------
 
 	private void initPookies() {
-		search = new TextFieldWidget(this.textRenderer, panelLeft(), contentTop(), panelWidth(), 20,
-				Text.literal("Search"));
+		search = new EditBox(this.font, panelLeft(), contentTop(), panelWidth(), 20,
+				Component.literal("Search"));
 		search.setMaxLength(16);
-		search.setPlaceholder(Text.literal("Filter your pookies...").formatted(Formatting.DARK_GRAY));
-		search.setChangedListener(text -> refreshPookieRows());
-		addDrawableChild(search);
+		search.setHint(Component.literal("Filter your pookies…").withStyle(ChatFormatting.DARK_GRAY));
+		search.setResponder(text -> refreshPookieRows());
+		addRenderableWidget(search);
 
 		list = new PlayerRowList(panelLeft(), contentTop() + 26, panelWidth(),
 				contentBottom() - contentTop() - 26);
-		list.setEmptyMessage(Text.literal("No pookies yet. Add some in the Add tab."));
+		list.setEmptyMessage(Component.literal("No pookies yet — add some in the Add tab."));
 		refreshPookieRows();
-		addDrawableChild(list);
+		addRenderableWidget(list);
 	}
 
 	private void refreshPookieRows() {
@@ -144,9 +144,9 @@ public class PookieScreen extends Screen {
 		if (list != null) {
 			list.setRows(rows);
 			if (rows.isEmpty() && !q.isEmpty()) {
-				list.setEmptyMessage(Text.literal("No pookies match \"" + query() + "\"."));
+				list.setEmptyMessage(Component.literal("No pookies match \"" + query() + "\"."));
 			} else {
-				list.setEmptyMessage(Text.literal("No pookies yet. Add some in the Add tab."));
+				list.setEmptyMessage(Component.literal("No pookies yet — add some in the Add tab."));
 			}
 		}
 	}
@@ -154,26 +154,26 @@ public class PookieScreen extends Screen {
 	// ---- Add tab -----------------------------------------------------------
 
 	private void initAdd() {
-		search = new TextFieldWidget(this.textRenderer, panelLeft(), contentTop(), panelWidth(), 20,
-				Text.literal("Search"));
+		search = new EditBox(this.font, panelLeft(), contentTop(), panelWidth(), 20,
+				Component.literal("Search"));
 		search.setMaxLength(16);
-		search.setPlaceholder(Text.literal("Search players...").formatted(Formatting.DARK_GRAY));
-		search.setChangedListener(text -> {
+		search.setHint(Component.literal("Search players…").withStyle(ChatFormatting.DARK_GRAY));
+		search.setResponder(text -> {
 			lastEditMillis = System.currentTimeMillis();
 			searchPending = true;
 			refreshAddRows();
 		});
-		addDrawableChild(search);
+		addRenderableWidget(search);
 		setInitialFocus(search);
 
 		list = new PlayerRowList(panelLeft(), contentTop() + 26, panelWidth(), contentBottom() - contentTop() - 26);
-		list.setEmptyMessage(Text.literal("No matching players."));
+		list.setEmptyMessage(Component.literal("No matching players."));
 		refreshAddRows();
-		addDrawableChild(list);
+		addRenderableWidget(list);
 	}
 
 	private String query() {
-		return search == null ? "" : search.getText().trim();
+		return search == null ? "" : search.getValue().trim();
 	}
 
 	private void refreshAddRows() {
@@ -253,8 +253,8 @@ public class PookieScreen extends Screen {
 			return;
 		}
 		lastLookup = q;
-		MojangApi.resolve(q).thenAccept(opt -> this.client.execute(() -> {
-			if (this.client.currentScreen != this || tab != Tab.ADD || !query().equalsIgnoreCase(q)) {
+		MojangApi.resolve(q).thenAccept(opt -> this.minecraft.execute(() -> {
+			if (this.minecraft.gui.screen() != this || tab != Tab.ADD || !query().equalsIgnoreCase(q)) {
 				return;
 			}
 			mojangResult = opt.orElse(null);
@@ -275,49 +275,49 @@ public class PookieScreen extends Screen {
 		int step = 24;
 
 		// Left column.
-		addDrawableChild(toggle(leftX, y0, colW, "Mod enabled", s.modEnabled, v -> s.modEnabled = v));
-		addDrawableChild(toggle(leftX, y0 + step, colW, "Pet protection", s.petProtection, v -> s.petProtection = v));
-		addDrawableChild(toggle(leftX, y0 + step * 2, colW, "Confirmations", s.confirmationMessages, v -> s.confirmationMessages = v));
-		addDrawableChild(toggle(leftX, y0 + step * 3, colW, "Chat name prefix", s.pookieNamePrefix, v -> s.pookieNamePrefix = v));
-		addDrawableChild(new IntSlider(leftX, y0 + step * 4, colW, "Look-at", "deg", 1, 15,
+		addRenderableWidget(toggle(leftX, y0, colW, "Mod enabled", s.modEnabled, v -> s.modEnabled = v));
+		addRenderableWidget(toggle(leftX, y0 + step, colW, "Pet protection", s.petProtection, v -> s.petProtection = v));
+		addRenderableWidget(toggle(leftX, y0 + step * 2, colW, "Confirmations", s.confirmationMessages, v -> s.confirmationMessages = v));
+		addRenderableWidget(toggle(leftX, y0 + step * 3, colW, "Chat name prefix", s.pookieNamePrefix, v -> s.pookieNamePrefix = v));
+		addRenderableWidget(new IntSlider(leftX, y0 + step * 4, colW, "Look-at", "°", 1, 15,
 				(int) Math.round(s.lookAtToleranceDegrees), v -> {
 			s.lookAtToleranceDegrees = v;
 			save();
 		}));
-		addDrawableChild(new IntSlider(leftX, y0 + step * 5, colW, "Last-seen window", "d", 1, 30,
+		addRenderableWidget(new IntSlider(leftX, y0 + step * 5, colW, "Last-seen window", "d", 1, 30,
 				s.lastSeenWindowDays, v -> {
 			s.lastSeenWindowDays = v;
 			save();
 		}));
 
 		// Right column.
-		addDrawableChild(new IntSlider(rightX, y0, colW, "Hold to add", "t", 0, 40,
+		addRenderableWidget(new IntSlider(rightX, y0, colW, "Hold to add", "t", 0, 40,
 				s.holdToAddTicks, v -> {
 			s.holdToAddTicks = v;
 			save();
 		}));
-		addColorButton = ButtonWidget.builder(Text.literal("Add glow color"),
-				b -> this.client.setScreen(new ColorEditScreen(this, Text.literal("Add glow color"),
+		addColorButton = Button.builder(Component.literal("Add glow color"),
+				b -> this.minecraft.gui.setScreen(new ColorEditScreen(this, Component.literal("Add glow color"),
 						s.aboutToAddColor, s.aboutToAddAlpha,
 						applyColor(c -> s.aboutToAddColor = c),
 						applyColor(a -> s.aboutToAddAlpha = a))))
-				.dimensions(rightX, y0 + step, colW, 20).build();
-		addDrawableChild(addColorButton);
+				.bounds(rightX, y0 + step, colW, 20).build();
+		addRenderableWidget(addColorButton);
 
-		addDrawableChild(new IntSlider(rightX, y0 + step * 2, colW, "Hold to remove", "t", 0, 40,
+		addRenderableWidget(new IntSlider(rightX, y0 + step * 2, colW, "Hold to remove", "t", 0, 40,
 				s.holdToRemoveTicks, v -> {
 			s.holdToRemoveTicks = v;
 			save();
 		}));
-		removeColorButton = ButtonWidget.builder(Text.literal("Remove glow color"),
-				b -> this.client.setScreen(new ColorEditScreen(this, Text.literal("Remove glow color"),
+		removeColorButton = Button.builder(Component.literal("Remove glow color"),
+				b -> this.minecraft.gui.setScreen(new ColorEditScreen(this, Component.literal("Remove glow color"),
 						s.aboutToRemoveColor, s.aboutToRemoveAlpha,
 						applyColor(c -> s.aboutToRemoveColor = c),
 						applyColor(a -> s.aboutToRemoveAlpha = a))))
-				.dimensions(rightX, y0 + step * 3, colW, 20).build();
-		addDrawableChild(removeColorButton);
+				.bounds(rightX, y0 + step * 3, colW, 20).build();
+		addRenderableWidget(removeColorButton);
 
-		addDrawableChild(new IntSlider(rightX, y0 + step * 4, colW, "Flash", "t", 1, 20,
+		addRenderableWidget(new IntSlider(rightX, y0 + step * 4, colW, "Flash", "t", 1, 20,
 				s.feedbackFlashTicks, v -> {
 			s.feedbackFlashTicks = v;
 			save();
@@ -331,9 +331,9 @@ public class PookieScreen extends Screen {
 		};
 	}
 
-	private CyclingButtonWidget<Boolean> toggle(int x, int y, int w, String label, boolean value, java.util.function.Consumer<Boolean> setter) {
-		return CyclingButtonWidget.onOffBuilder(value)
-				.build(x, y, w, 20, Text.literal(label), (button, v) -> {
+	private CycleButton<Boolean> toggle(int x, int y, int w, String label, boolean value, java.util.function.Consumer<Boolean> setter) {
+		return CycleButton.onOffBuilder(value)
+				.create(x, y, w, 20, Component.literal(label), (button, v) -> {
 					setter.accept(v);
 					save();
 				});
@@ -346,10 +346,10 @@ public class PookieScreen extends Screen {
 	// ---- render ------------------------------------------------------------
 
 	@Override
-	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-		super.render(context, mouseX, mouseY, delta);
-		context.drawCenteredTextWithShadow(this.textRenderer,
-				PookieText.prefix().append(Text.literal("Friends").formatted(Formatting.WHITE)),
+	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+		super.extractRenderState(context, mouseX, mouseY, delta);
+		context.centeredText(this.font,
+				PookieText.prefix().append(Component.literal("Friends").withStyle(ChatFormatting.WHITE)),
 				this.width / 2, 8, 0xFFFFFFFF);
 
 		if (tab == Tab.SETTINGS) {
@@ -359,7 +359,7 @@ public class PookieScreen extends Screen {
 		}
 	}
 
-	private void drawSwatch(DrawContext context, ButtonWidget button, int rgb, int alpha) {
+	private void drawSwatch(GuiGraphicsExtractor context, Button button, int rgb, int alpha) {
 		if (button == null) {
 			return;
 		}
@@ -369,19 +369,19 @@ public class PookieScreen extends Screen {
 		context.fill(sx, sy, sx + 12, sy + 12, 0xFF555555);
 		context.fill(sx, sy, sx + 6, sy + 6, 0xFF888888);
 		context.fill(sx + 6, sy + 6, sx + 12, sy + 12, 0xFF888888);
-		int argb = (MathHelper.clamp(alpha, 0, 255) << 24) | (rgb & 0xFFFFFF);
+		int argb = (Mth.clamp(alpha, 0, 255) << 24) | (rgb & 0xFFFFFF);
 		context.fill(sx, sy, sx + 12, sy + 12, argb);
-		GuiUtil.drawBorder(context, sx, sy, 12, 12, 0xFFFFFFFF);
+		context.outline(sx, sy, 12, 12, 0xFFFFFFFF);
 	}
 
 	@Override
-	public void close() {
-		this.client.setScreen(parent);
+	public void onClose() {
+		this.minecraft.gui.setScreen(parent);
 	}
 
 	// ---- integer slider ----------------------------------------------------
 
-	private static final class IntSlider extends SliderWidget {
+	private static final class IntSlider extends AbstractSliderButton {
 		private final String label;
 		private final String unit;
 		private final int min;
@@ -389,8 +389,8 @@ public class PookieScreen extends Screen {
 		private final IntConsumer setter;
 
 		IntSlider(int x, int y, int width, String label, String unit, int min, int max, int current, IntConsumer setter) {
-			super(x, y, width, 20, Text.empty(),
-					(double) (MathHelper.clamp(current, min, max) - min) / (max - min));
+			super(x, y, width, 20, Component.empty(),
+					(double) (Mth.clamp(current, min, max) - min) / (max - min));
 			this.label = label;
 			this.unit = unit;
 			this.min = min;
@@ -405,7 +405,7 @@ public class PookieScreen extends Screen {
 
 		@Override
 		protected void updateMessage() {
-			setMessage(Text.literal(label + ": " + current() + unit));
+			setMessage(Component.literal(label + ": " + current() + unit));
 		}
 
 		@Override

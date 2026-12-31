@@ -1,5 +1,5 @@
 plugins {
-	id 'fabric-loom' version '1.16.2'
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 	id 'maven-publish'
 }
 
@@ -14,21 +14,21 @@ repositories {
 	// Mod Menu (optional dependency)
 	maven {
 		name = 'Terraformers'
-		url = 'https://maven.terraformersmc.com/releases'
+		url = 'https://maven.terraformersmc.com/'
 	}
 }
 
 dependencies {
-	// Core
+	// Core. No `mappings` line: 26.x builds against Mojang's official mappings
+	// and Loom no longer remaps, so mod deps are plain `implementation`.
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
 	// Fabric API
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
 	// Mod Menu — optional; compiled against, not required at runtime
-	modImplementation "com.terraformersmc:modmenu:${project.modmenu_version}"
+	implementation "com.terraformersmc:modmenu:${project.modmenu_version}"
 }
 
 processResources {
@@ -40,15 +40,15 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
+	it.options.release = 25
 }
 
 java {
 	// Generate a sources jar alongside the build
 	withSourcesJar()
 
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
 }
 
 jar {

@@ -1,46 +1,46 @@
 package dev.pookie.keybind;
 
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.util.Identifier;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
-/** Registers Pookie's keybindings under a dedicated controls category. */
+/** Registers Pookie's key mappings under a dedicated controls category. */
 public final class PookieKeybinds {
 
-	public static final KeyBinding.Category CATEGORY =
-			KeyBinding.Category.create(Identifier.of("pookie", "main"));
+	public static final KeyMapping.Category CATEGORY =
+			KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pookie", "main"));
 
 	/** Toggle a looked-at player as a pookie. Default: {@code O}. */
-	public static KeyBinding lookAt;
+	public static KeyMapping lookAt;
 
 	/** Open the Pookie GUI. No default binding. */
-	public static KeyBinding openGui;
+	public static KeyMapping openGui;
 
 	/** Toggle the master mod-enabled switch. No default binding. */
-	public static KeyBinding toggleMod;
+	public static KeyMapping toggleMod;
 
 	private PookieKeybinds() {
 	}
 
 	public static void register() {
-		lookAt = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+		lookAt = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.pookie.look_at",
-				InputUtil.Type.KEYSYM,
+				InputConstants.Type.KEYSYM,
 				GLFW.GLFW_KEY_O,
 				CATEGORY));
 
-		openGui = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+		openGui = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.pookie.open_gui",
-				InputUtil.Type.KEYSYM,
-				InputUtil.UNKNOWN_KEY.getCode(),
+				InputConstants.Type.KEYSYM,
+				InputConstants.UNKNOWN.getValue(),
 				CATEGORY));
 
-		toggleMod = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+		toggleMod = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.pookie.toggle_mod",
-				InputUtil.Type.KEYSYM,
-				InputUtil.UNKNOWN_KEY.getCode(),
+				InputConstants.Type.KEYSYM,
+				InputConstants.UNKNOWN.getValue(),
 				CATEGORY));
 	}
 }

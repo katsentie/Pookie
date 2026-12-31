@@ -6,9 +6,9 @@ import dev.pookie.data.PookieData;
 import dev.pookie.config.PookieConfig;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
 
 import java.util.Iterator;
 import java.util.Map;
@@ -53,7 +53,7 @@ public final class LastSeenTracker {
 		}
 	}
 
-	private static void onTick(MinecraftClient client) {
+	private static void onTick(Minecraft client) {
 		if (++pollCounter >= POLL_INTERVAL_TICKS) {
 			pollCounter = 0;
 			poll();
@@ -64,13 +64,13 @@ public final class LastSeenTracker {
 	}
 
 	private static void poll() {
-		ClientPlayNetworkHandler handler = MinecraftClient.getInstance().getNetworkHandler();
+		ClientPacketListener handler = Minecraft.getInstance().getConnection();
 		if (handler == null) {
 			return;
 		}
 		PookieData data = PookieConfig.data();
 		long now = System.currentTimeMillis();
-		for (PlayerListEntry entry : handler.getPlayerList()) {
+		for (PlayerInfo entry : handler.getOnlinePlayers()) {
 			UUID uuid = entry.getProfile().id();
 			String name = entry.getProfile().name();
 			if (uuid == null || name == null || name.isBlank()) {

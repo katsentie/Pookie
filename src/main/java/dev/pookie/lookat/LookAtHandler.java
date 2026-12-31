@@ -8,11 +8,11 @@ import dev.pookie.keybind.PookieKeybinds;
 import dev.pookie.render.GlowManager;
 import dev.pookie.util.PookieText;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Drives the look-at keybind each client tick: locks a target on key-down,
@@ -22,7 +22,7 @@ import net.minecraft.util.Formatting;
 public final class LookAtHandler {
 
 	private static boolean wasPressed;
-	private static PlayerEntity target;
+	private static Player target;
 	private static boolean removing;
 	private static int heldTicks;
 	private static int requiredTicks;
@@ -35,20 +35,19 @@ public final class LookAtHandler {
 		ClientTickEvents.END_CLIENT_TICK.register(LookAtHandler::onTick);
 	}
 
-	private static void onTick(MinecraftClient client) {
+	private static void onTick(Minecraft client) {
 		PookieSettings settings = PookieConfig.settings();
 
 		// Mod-toggle keybind runs unconditionally so it can re-enable the mod.
-		while (PookieKeybinds.toggleMod.wasPressed()) {
+		while (PookieKeybinds.toggleMod.consumeClick()) {
 			settings.modEnabled = !settings.modEnabled;
 			PookieConfig.saveSettings();
 			if (client.player != null) {
-				Text state = settings.modEnabled
-						? Text.literal("enabled").formatted(Formatting.GREEN)
-						: Text.literal("disabled").formatted(Formatting.RED);
+				Component state = settings.modEnabled
+						? Component.literal("enabled").withStyle(ChatFormatting.GREEN)
+						: Component.literal("disabled").withStyle(ChatFormatting.RED);
 				// Route straight to the chat box — never the action-bar overlay.
-				client.inGameHud.getChatHud().addMessage(
-						PookieText.message(Text.literal("Mod ").append(state)));
+				PookieText.chat(client, PookieText.message(Component.literal("Mod ").append(state)));
 			}
 			if (!settings.modEnabled) {
 				GlowManager.clearAll();
@@ -58,11 +57,11 @@ public final class LookAtHandler {
 
 		// The GUI and add/remove keybinds keep working while the mod is disabled;
 		// only the gameplay (protection, glows, name prefix) goes silent.
-		while (PookieKeybinds.openGui.wasPressed()) {
-			client.setScreen(PookieScreens.create(null));
+		while (PookieKeybinds.openGui.consumeClick()) {
+			client.gui.setScreen(PookieScreens.create(null));
 		}
 
-		if (client.player == null || client.world == null || client.currentScreen != null) {
+		if (client.player == null || client.level == null || client.gui.screen() != null) {
 			reset();
 			return;
 		}
@@ -70,18 +69,18 @@ public final class LookAtHandler {
 		// Disabled: add/remove still works, but silently — a chat message only,
 		// with no preview glow, commit flash, sound, or hold-to-confirm.
 		if (!settings.modEnabled) {
-			boolean pressed = PookieKeybinds.lookAt.isPressed();
+			boolean pressed = PookieKeybinds.lookAt.isDown();
 			if (pressed && !wasPressed) {
-				PlayerEntity t = LookAtTargeter.findTarget(settings.lookAtToleranceDegrees);
+				Player t = LookAtTargeter.findTarget(settings.lookAtToleranceDegrees);
 				if (t != null) {
-					applyToggle(client, t, PookieManager.isPookie(t.getUuid()));
+					applyToggle(client, t, PookieManager.isPookie(t.getUUID()));
 				}
 			}
 			wasPressed = pressed;
 			return;
 		}
 
-		boolean pressed = PookieKeybinds.lookAt.isPressed();
+		boolean pressed = PookieKeybinds.lookAt.isDown();
 		if (pressed && !wasPressed) {
 			beginHold(client, settings);
 		} else if (pressed) {
@@ -92,14 +91,14 @@ public final class LookAtHandler {
 		wasPressed = pressed;
 	}
 
-	private static void beginHold(MinecraftClient client, PookieSettings settings) {
+	private static void beginHold(Minecraft client, PookieSettings settings) {
 		committed = false;
 		heldTicks = 0;
 		target = LookAtTargeter.findTarget(settings.lookAtToleranceDegrees);
 		if (target == null) {
 			return;
 		}
-		removing = PookieManager.isPookie(target.getUuid());
+		removing = PookieManager.isPookie(target.getUUID());
 		requiredTicks = removing ? settings.holdToRemoveTicks : settings.holdToAddTicks;
 
 		if (requiredTicks <= 0) {
@@ -109,7 +108,7 @@ public final class LookAtHandler {
 		}
 	}
 
-	private static void continueHold(MinecraftClient client, PookieSettings settings) {
+	private static void continueHold(Minecraft client, PookieSettings settings) {
 		if (committed || target == null) {
 			return;
 		}
@@ -132,7 +131,7 @@ public final class LookAtHandler {
 		heldTicks = 0;
 	}
 
-	private static void commit(MinecraftClient client, PookieSettings settings) {
+	private static void commit(Minecraft client, PookieSettings settings) {
 		committed = true;
 		GlowManager.clearPreview();
 		if (target == null || client.player == null) {
@@ -141,11 +140,11 @@ public final class LookAtHandler {
 
 		applyToggle(client, target, removing);
 		if (removing) {
-			client.player.playSound(SoundEvents.BLOCK_NOTE_BLOCK_BASS.value(), 1.0F, 1.0F);
+			client.player.playSound(SoundEvents.NOTE_BLOCK_BASS.value(), 1.0F, 1.0F);
 			GlowManager.flash(target, settings.aboutToRemoveColor,
 					settings.aboutToRemoveAlpha / 255f, settings.feedbackFlashTicks);
 		} else {
-			client.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
+			client.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
 			GlowManager.flash(target, settings.aboutToAddColor,
 					settings.aboutToAddAlpha / 255f, settings.feedbackFlashTicks);
 		}
@@ -156,18 +155,18 @@ public final class LookAtHandler {
 	 * (mod-enabled) commit path and the silent (mod-disabled) path, so add/remove
 	 * still works — and still confirms in chat — while the mod is toggled off.
 	 */
-	private static void applyToggle(MinecraftClient client, PlayerEntity entity, boolean removing) {
+	private static void applyToggle(Minecraft client, Player entity, boolean removing) {
 		String name = entity.getGameProfile().name();
 		if (removing) {
-			PookieManager.remove(entity.getUuid());
-			client.player.sendMessage(PookieText.message(Text.literal("Removed ")
-					.append(Text.literal(name).withColor(PookieText.ACCENT))
-					.append(Text.literal(" from your pookies."))), false);
+			PookieManager.remove(entity.getUUID());
+			PookieText.chat(client, PookieText.message(Component.literal("Removed ")
+					.append(Component.literal(name).withColor(PookieText.ACCENT))
+					.append(Component.literal(" from your pookies."))));
 		} else {
-			PookieManager.add(entity.getUuid(), name);
-			client.player.sendMessage(PookieText.message(Text.literal("Added ")
-					.append(Text.literal(name).withColor(PookieText.ACCENT))
-					.append(Text.literal(" as a pookie."))), false);
+			PookieManager.add(entity.getUUID(), name);
+			PookieText.chat(client, PookieText.message(Component.literal("Added ")
+					.append(Component.literal(name).withColor(PookieText.ACCENT))
+					.append(Component.literal(" as a pookie."))));
 		}
 	}
 

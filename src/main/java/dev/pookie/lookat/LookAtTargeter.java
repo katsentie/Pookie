@@ -1,11 +1,11 @@
 package dev.pookie.lookat;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
 
@@ -27,28 +27,28 @@ public final class LookAtTargeter {
 	private LookAtTargeter() {
 	}
 
-	public static PlayerEntity findTarget(double toleranceDegrees) {
-		MinecraftClient client = MinecraftClient.getInstance();
-		ClientWorld world = client.world;
-		PlayerEntity self = client.player;
-		if (world == null || self == null) {
+	public static Player findTarget(double toleranceDegrees) {
+		Minecraft client = Minecraft.getInstance();
+		ClientLevel level = client.level;
+		Player self = client.player;
+		if (level == null || self == null) {
 			return null;
 		}
 
-		Vec3d eye = self.getEyePos();
-		Vec3d look = self.getRotationVec(1.0F).normalize();
-		Vec3d end = eye.add(look.multiply(MAX_DISTANCE));
+		Vec3 eye = self.getEyePosition();
+		Vec3 look = self.getViewVector(1.0F).normalize();
+		Vec3 end = eye.add(look.scale(MAX_DISTANCE));
 		double tanTol = Math.tan(Math.toRadians(Math.max(0.05, toleranceDegrees)));
 
-		PlayerEntity best = null;
+		Player best = null;
 		double bestDistance = Double.MAX_VALUE;
 
-		for (AbstractClientPlayerEntity candidate : world.getPlayers()) {
+		for (AbstractClientPlayer candidate : level.players()) {
 			if (candidate == self || candidate.isRemoved() || candidate.isSpectator()) {
 				continue;
 			}
 
-			Box box = candidate.getBoundingBox();
+			AABB box = candidate.getBoundingBox();
 			// Distance from eye to box center, used to scale the angular pad.
 			double distToCenter = box.getCenter().subtract(eye).length();
 			if (distToCenter > MAX_DISTANCE) {
@@ -59,11 +59,11 @@ public final class LookAtTargeter {
 			// is tiny but the hitbox is huge — at long range the pad grows so the
 			// degree tolerance is preserved at the visual edge.
 			double pad = Math.max(0.05, distToCenter * tanTol);
-			Box padded = box.expand(pad);
+			AABB padded = box.inflate(pad);
 
 			// If we're inside the padded box (point-blank range), it always counts.
 			if (padded.contains(eye)) {
-				double d2 = box.getCenter().squaredDistanceTo(eye);
+				double d2 = box.getCenter().distanceToSqr(eye);
 				if (d2 < bestDistance) {
 					bestDistance = d2;
 					best = candidate;
@@ -71,11 +71,11 @@ public final class LookAtTargeter {
 				continue;
 			}
 
-			Optional<Vec3d> hit = padded.raycast(eye, end);
+			Optional<Vec3> hit = padded.clip(eye, end);
 			if (hit.isEmpty()) {
 				continue;
 			}
-			double d2 = hit.get().squaredDistanceTo(eye);
+			double d2 = hit.get().distanceToSqr(eye);
 			if (d2 < bestDistance) {
 				bestDistance = d2;
 				best = candidate;

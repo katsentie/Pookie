@@ -1,11 +1,11 @@
 package dev.pookie.gui;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.SliderWidget;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 
 import java.util.function.IntConsumer;
 
@@ -24,7 +24,7 @@ public class ColorEditScreen extends Screen {
 	private int blue;
 	private int alpha;
 
-	public ColorEditScreen(Screen parent, Text title, int initialRgb, int initialAlpha,
+	public ColorEditScreen(Screen parent, Component title, int initialRgb, int initialAlpha,
 						   IntConsumer onColorChange, IntConsumer onAlphaChange) {
 		super(title);
 		this.parent = parent;
@@ -33,7 +33,7 @@ public class ColorEditScreen extends Screen {
 		this.red = (initialRgb >> 16) & 0xFF;
 		this.green = (initialRgb >> 8) & 0xFF;
 		this.blue = initialRgb & 0xFF;
-		this.alpha = MathHelper.clamp(initialAlpha, 0, 255);
+		this.alpha = Mth.clamp(initialAlpha, 0, 255);
 	}
 
 	private int rgb() {
@@ -59,39 +59,38 @@ public class ColorEditScreen extends Screen {
 		int w = columnWidth();
 		int y = columnTop() + 90; // sliders start under swatch + hex
 
-		addDrawableChild(new ChannelSlider(x, y, w, 20, "Red", red, v -> {
+		addRenderableWidget(new ChannelSlider(x, y, w, 20, "Red", red, v -> {
 			red = v;
 			onColorChange.accept(rgb());
 		}));
-		addDrawableChild(new ChannelSlider(x, y + 24, w, 20, "Green", green, v -> {
+		addRenderableWidget(new ChannelSlider(x, y + 24, w, 20, "Green", green, v -> {
 			green = v;
 			onColorChange.accept(rgb());
 		}));
-		addDrawableChild(new ChannelSlider(x, y + 48, w, 20, "Blue", blue, v -> {
+		addRenderableWidget(new ChannelSlider(x, y + 48, w, 20, "Blue", blue, v -> {
 			blue = v;
 			onColorChange.accept(rgb());
 		}));
-		addDrawableChild(new ChannelSlider(x, y + 72, w, 20, "Alpha", alpha, v -> {
+		addRenderableWidget(new ChannelSlider(x, y + 72, w, 20, "Alpha", alpha, v -> {
 			alpha = v;
 			onAlphaChange.accept(alpha);
 		}));
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> close())
-				.dimensions(this.width / 2 - 75, y + 104, 150, 20)
+		addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
+				.bounds(this.width / 2 - 75, y + 104, 150, 20)
 				.build());
 	}
 
 	@Override
-	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-		super.render(context, mouseX, mouseY, delta);
+	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+		super.extractRenderState(context, mouseX, mouseY, delta);
 
 		int top = columnTop();
 		int x = columnLeft();
 		int w = columnWidth();
 
 		// Title.
-		context.drawCenteredTextWithShadow(this.textRenderer, this.title,
-				this.width / 2, top, 0xFFFFFFFF);
+		context.centeredText(this.font, this.title, this.width / 2, top, 0xFFFFFFFF);
 
 		// Preview swatch (with checkerboard so transparency is visible).
 		int swatchTop = top + 14;
@@ -99,16 +98,16 @@ public class ColorEditScreen extends Screen {
 		drawCheckerboard(context, x, swatchTop, w, swatchHeight);
 		int argb = (alpha << 24) | rgb();
 		context.fill(x, swatchTop, x + w, swatchTop + swatchHeight, argb);
-		GuiUtil.drawBorder(context, x, swatchTop, w, swatchHeight, 0xFFFFFFFF);
+		context.outline(x, swatchTop, w, swatchHeight, 0xFFFFFFFF);
 
 		// Hex line.
 		String hex = String.format("#%02X%02X%02X%02X", red, green, blue, alpha);
-		context.drawCenteredTextWithShadow(this.textRenderer, Text.literal(hex),
+		context.centeredText(this.font, Component.literal(hex),
 				this.width / 2, swatchTop + swatchHeight + 8, 0xFFCCCCCC);
 	}
 
 	/** Draws a small grey/dark-grey checkerboard so alpha is visible behind the swatch. */
-	private static void drawCheckerboard(DrawContext context, int x, int y, int w, int h) {
+	private static void drawCheckerboard(GuiGraphicsExtractor context, int x, int y, int w, int h) {
 		final int cell = 6;
 		final int dark = 0xFF555555;
 		final int light = 0xFF888888;
@@ -123,16 +122,16 @@ public class ColorEditScreen extends Screen {
 	}
 
 	@Override
-	public void close() {
-		this.client.setScreen(parent);
+	public void onClose() {
+		this.minecraft.gui.setScreen(parent);
 	}
 
-	private static final class ChannelSlider extends SliderWidget {
+	private static final class ChannelSlider extends AbstractSliderButton {
 		private final String label;
 		private final IntConsumer setter;
 
 		ChannelSlider(int x, int y, int width, int height, String label, int value0to255, IntConsumer setter) {
-			super(x, y, width, height, Text.empty(), MathHelper.clamp(value0to255, 0, 255) / 255.0);
+			super(x, y, width, height, Component.empty(), Mth.clamp(value0to255, 0, 255) / 255.0);
 			this.label = label;
 			this.setter = setter;
 			updateMessage();
@@ -140,7 +139,7 @@ public class ColorEditScreen extends Screen {
 
 		@Override
 		protected void updateMessage() {
-			setMessage(Text.literal(label + ": " + (int) Math.round(this.value * 255)));
+			setMessage(Component.literal(label + ": " + (int) Math.round(this.value * 255)));
 		}
 
 		@Override

@@ -1,6 +1,6 @@
 package dev.pookie.render;
 
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 
 import java.util.ArrayList;
 import java.util.Iterator;

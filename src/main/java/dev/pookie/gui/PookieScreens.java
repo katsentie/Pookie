@@ -1,6 +1,6 @@
 package dev.pookie.gui;
 
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screens.Screen;
 
 /**
  * Factory for the Pookie GUI. Single entry point used by the {@code /pookie gui}

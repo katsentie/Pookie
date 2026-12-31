@@ -2,14 +2,14 @@ package dev.pookie.protect;
 
 import dev.pookie.PookieManager;
 import dev.pookie.config.PookieConfig;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.AttributeModifiersComponent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.Tameable;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.LazyEntityReference;
-import net.minecraft.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 /**
  * Decides whether a melee attack against an entity should be cancelled.
@@ -26,7 +26,7 @@ public final class PookieProtection {
 	}
 
 	/** @return true if {@code attacker}'s attack on {@code target} must be cancelled. */
-	public static boolean shouldCancelAttack(PlayerEntity attacker, Entity target) {
+	public static boolean shouldCancelAttack(Player attacker, Entity target) {
 		if (attacker == null || target == null) {
 			return false;
 		}
@@ -36,17 +36,17 @@ public final class PookieProtection {
 		if (!isProtected(target)) {
 			return false;
 		}
-		return isWeapon(attacker.getMainHandStack());
+		return isWeapon(attacker.getMainHandItem());
 	}
 
 	/** A pookie player, or (when pet protection is on) a tamed mob owned by a pookie. */
 	public static boolean isProtected(Entity target) {
-		if (target instanceof PlayerEntity player) {
-			return PookieManager.isPookie(player.getUuid());
+		if (target instanceof Player player) {
+			return PookieManager.isPookie(player.getUUID());
 		}
-		if (PookieConfig.settings().petProtection && target instanceof Tameable tameable) {
-			LazyEntityReference<?> owner = tameable.getOwnerReference();
-			return owner != null && PookieManager.isPookie(owner.getUuid());
+		if (PookieConfig.settings().petProtection && target instanceof OwnableEntity ownable) {
+			EntityReference<?> owner = ownable.getOwnerReference();
+			return owner != null && PookieManager.isPookie(owner.getUUID());
 		}
 		return false;
 	}
@@ -56,10 +56,10 @@ public final class PookieProtection {
 		if (stack == null || stack.isEmpty()) {
 			return false;
 		}
-		AttributeModifiersComponent modifiers =
-				stack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
-		for (AttributeModifiersComponent.Entry entry : modifiers.modifiers()) {
-			if (entry.attribute().equals(EntityAttributes.ATTACK_DAMAGE)) {
+		ItemAttributeModifiers modifiers =
+				stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+		for (ItemAttributeModifiers.Entry entry : modifiers.modifiers()) {
+			if (entry.attribute().equals(Attributes.ATTACK_DAMAGE)) {
 				return true;
 			}
 		}
