@@ -346,8 +346,10 @@ public class PookieScreen extends Screen {
 	// ---- render ------------------------------------------------------------
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-		super.extractRenderState(context, mouseX, mouseY, delta);
+	public void extractRenderState(GuiGraphicsExtractor context) {
+		int mouseX = context.mouseX();
+		int mouseY = context.mouseY();
+		super.extractRenderState(context);
 		context.centeredText(this.font,
 				PookieText.prefix().append(Component.literal("Friends").withStyle(ChatFormatting.WHITE)),
 				this.width / 2, 8, 0xFFFFFFFF);
@@ -369,7 +371,7 @@ public class PookieScreen extends Screen {
 		context.fill(sx, sy, sx + 12, sy + 12, 0xFF555555);
 		context.fill(sx, sy, sx + 6, sy + 6, 0xFF888888);
 		context.fill(sx + 6, sy + 6, sx + 12, sy + 12, 0xFF888888);
-		int argb = (Mth.clamp(alpha, 0, 255) << 24) | (rgb & 0xFFFFFF);
+		int argb = (Math.clamp(alpha, 0, 255) << 24) | (rgb & 0xFFFFFF);
 		context.fill(sx, sy, sx + 12, sy + 12, argb);
 		context.outline(sx, sy, 12, 12, 0xFFFFFFFF);
 	}
@@ -390,7 +392,7 @@ public class PookieScreen extends Screen {
 
 		IntSlider(int x, int y, int width, String label, String unit, int min, int max, int current, IntConsumer setter) {
 			super(x, y, width, 20, Component.empty(),
-					(double) (Mth.clamp(current, min, max) - min) / (max - min));
+					(double) (Math.clamp(current, min, max) - min) / (max - min));
 			this.label = label;
 			this.unit = unit;
 			this.min = min;

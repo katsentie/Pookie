@@ -17,7 +17,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -40,7 +40,7 @@ public final class PookieCommand {
 				names.add(entry.getProfile().name());
 			}
 		}
-		return SharedSuggestionProvider.suggest(names, builder);
+		return SuggestionContext.suggest(names, builder);
 	};
 
 	private static final SuggestionProvider<FabricClientCommandSource> POOKIE_NAMES = (ctx, builder) -> {
@@ -50,7 +50,7 @@ public final class PookieCommand {
 				names.add(p.lastKnownName());
 			}
 		}
-		return SharedSuggestionProvider.suggest(names, builder);
+		return SuggestionContext.suggest(names, builder);
 	};
 
 	public static void register() {

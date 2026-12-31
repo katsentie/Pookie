@@ -33,7 +33,7 @@ public class ColorEditScreen extends Screen {
 		this.red = (initialRgb >> 16) & 0xFF;
 		this.green = (initialRgb >> 8) & 0xFF;
 		this.blue = initialRgb & 0xFF;
-		this.alpha = Mth.clamp(initialAlpha, 0, 255);
+		this.alpha = Math.clamp(initialAlpha, 0, 255);
 	}
 
 	private int rgb() {
@@ -82,8 +82,10 @@ public class ColorEditScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-		super.extractRenderState(context, mouseX, mouseY, delta);
+	public void extractRenderState(GuiGraphicsExtractor context) {
+		int mouseX = context.mouseX();
+		int mouseY = context.mouseY();
+		super.extractRenderState(context);
 
 		int top = columnTop();
 		int x = columnLeft();
@@ -131,7 +133,7 @@ public class ColorEditScreen extends Screen {
 		private final IntConsumer setter;
 
 		ChannelSlider(int x, int y, int width, int height, String label, int value0to255, IntConsumer setter) {
-			super(x, y, width, height, Component.empty(), Mth.clamp(value0to255, 0, 255) / 255.0);
+			super(x, y, width, height, Component.empty(), Math.clamp(value0to255, 0, 255) / 255.0);
 			this.label = label;
 			this.setter = setter;
 			updateMessage();

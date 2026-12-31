@@ -3,7 +3,7 @@ package dev.pookie.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.pookie.PookieClient;
 import dev.pookie.config.PookieConfig;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -47,7 +47,7 @@ public final class GlowRenderer {
 		});
 	}
 
-	private static void render(LevelRenderContext context) {
+	private static void render(LevelSubmitContext context) {
 		Vec3 cam = context.levelState().cameraRenderState.pos;
 		if (cam == null) {
 			return;

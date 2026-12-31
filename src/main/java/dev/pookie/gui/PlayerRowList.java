@@ -1,5 +1,6 @@
 package dev.pookie.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -53,11 +54,13 @@ public class PlayerRowList extends AbstractWidget {
 	}
 
 	private void clampScroll() {
-		scroll = Mth.clamp(scroll, 0, maxScroll());
+		scroll = Math.clamp(scroll, 0, maxScroll());
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+	protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
+		int mouseX = context.mouseX();
+		int mouseY = context.mouseY();
 		Minecraft client = Minecraft.getInstance();
 		int left = getX();
 		int top = getY();
@@ -135,7 +138,7 @@ public class PlayerRowList extends AbstractWidget {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-		if (!isMouseOver(click.x(), click.y()) || click.button() != 0) {
+		if (!isMouseOver(click.x(), click.y()) || click.button() != InputConstants.MOUSE_BUTTON_LEFT) {
 			return false;
 		}
 		int index = (int) ((click.y() - getY() + scroll) / ROW_HEIGHT);
